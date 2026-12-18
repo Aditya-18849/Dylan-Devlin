@@ -1,0 +1,201 @@
+@import "tailwindcss";
+
+@theme {
+  --color-obsidian: #111315;
+  --color-ink: #0b0c0d;
+  --color-graphite: #202427;
+  --color-graphite-2: #2a2f33;
+  --color-lime: #c7e36b;
+  --color-bone: #f4f4ef;
+  --color-steel: #a7b0b0;
+
+  --font-display: var(--font-bebas), "Oswald", Impact, sans-serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html {
+  background: var(--color-obsidian);
+  color: var(--color-bone);
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--color-lime);
+  color: var(--color-obsidian);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-lime);
+  outline-offset: 3px;
+}
+
+.font-display {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.005em;
+  line-height: 0.86;
+  text-transform: uppercase;
+}
+
+/* Label style: tiny tracked uppercase */
+.eyebrow {
+  font-size: 0.6875rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+.text-outline {
+  color: transparent;
+  -webkit-text-stroke: 1px rgb(244 244 239 / 0.28);
+}
+
+.text-outline-lime {
+  color: transparent;
+  -webkit-text-stroke: 1px rgb(199 227 107 / 0.55);
+}
+
+/* Fine diagonal hatching used for placeholder frames */
+.hatch {
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgb(244 244 239 / 0.03) 0 1px,
+    transparent 1px 10px
+  );
+}
+
+.tech-grid {
+  background-image:
+    linear-gradient(rgb(244 244 239 / 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(244 244 239 / 0.045) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+/* Film grain overlay */
+.grain {
+  pointer-events: none;
+  position: fixed;
+  inset: -50%;
+  z-index: 60;
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain 0.9s steps(6) infinite;
+}
+
+@keyframes grain {
+  0% { transform: translate(0, 0); }
+  20% { transform: translate(-3%, 2%); }
+  40% { transform: translate(2%, -3%); }
+  60% { transform: translate(-2%, -1%); }
+  80% { transform: translate(3%, 3%); }
+  100% { transform: translate(0, 0); }
+}
+
+/* Slow light sweep across placeholder frames */
+.sweep::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    rgb(244 244 239 / 0.045) 48%,
+    transparent 66%
+  );
+  transform: translateX(-100%);
+  animation: sweep 7s var(--ease-expo) infinite;
+}
+
+@keyframes sweep {
+  0% { transform: translateX(-100%); }
+  55%, 100% { transform: translateX(100%); }
+}
+
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+.marquee {
+  animation: marquee 60s linear infinite;
+}
+
+@keyframes cue {
+  0% { transform: scaleY(0); transform-origin: top; }
+  45% { transform: scaleY(1); transform-origin: top; }
+  55% { transform: scaleY(1); transform-origin: bottom; }
+  100% { transform: scaleY(0); transform-origin: bottom; }
+}
+
+.cue-line {
+  animation: cue 2.4s var(--ease-expo) infinite;
+}
+
+/* Hero: hide animated pieces until the intro timeline takes control. */
+.hero-pre [data-rise],
+.hero-pre [data-footage],
+.hero-pre [data-name-outline] {
+  visibility: hidden;
+}
+.hero-pre [data-char] {
+  transform: translateY(115%);
+}
+
+/* Slow Ken Burns drift on the hero photograph */
+@keyframes kenburns {
+  0% { transform: scale(1.1) translate3d(-1.5%, 1%, 0); }
+  100% { transform: scale(1) translate3d(1.5%, -1%, 0); }
+}
+.kenburns {
+  animation: kenburns 22s ease-in-out infinite alternate;
+}
+
+/* Hero portrait: fade into the dark — bottom only on phones, left + bottom on desktop */
+.hero-photo-mask {
+  -webkit-mask-image: linear-gradient(to top, transparent 0%, #000 45%);
+  mask-image: linear-gradient(to top, transparent 0%, #000 45%);
+}
+@media (min-width: 1024px) {
+  .hero-photo-mask {
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 34%), linear-gradient(to top, transparent 8%, rgb(0 0 0 / 0.35) 42%, #000 68%);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(to right, transparent 0%, #000 34%), linear-gradient(to top, transparent 8%, rgb(0 0 0 / 0.35) 42%, #000 68%);
+    mask-composite: intersect;
+  }
+}
+
+/* Barely-there light flicker, like a practical in frame */
+@keyframes flicker {
+  0%, 100% { opacity: 1; }
+  47% { opacity: 1; }
+  48% { opacity: 0.82; }
+  50% { opacity: 1; }
+  73% { opacity: 0.9; }
+  74% { opacity: 1; }
+}
+.flicker {
+  animation: flicker 6s linear infinite;
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+.pulse-dot {
+  animation: pulse-dot 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .grain, .sweep::before, .marquee, .cue-line, .kenburns, .flicker, .pulse-dot { animation: none !important; }
+}
