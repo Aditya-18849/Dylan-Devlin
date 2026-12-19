@@ -195,6 +195,17 @@ body {
   animation: pulse-dot 1.6s ease-in-out infinite;
 }
 
+/* Phones, tablets, touch: drop effects that repaint or re-blend the whole screen
+   every frame. Keep the query in sync with lib/useLite.ts. */
+@media (max-width: 1023px), (pointer: coarse) {
+  .grain { inset: 0; animation: none; }
+  .kenburns, .flicker, .sweep::before { animation: none; }
+}
+@media (max-width: 1023px) {
+  /* the hero's bottom gradient already does this fade */
+  .hero-photo-mask { -webkit-mask-image: none; mask-image: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .grain, .sweep::before, .marquee, .cue-line, .kenburns, .flicker, .pulse-dot { animation: none !important; }

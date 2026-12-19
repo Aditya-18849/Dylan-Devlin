@@ -3,7 +3,7 @@
 import { motion, useScroll, useTransform, type MotionValue } from "framer-motion";
 import { useRef } from "react";
 import { beats } from "@/content/site";
-import { DustField, LightShaft } from "@/components/ui/DustField";
+import { Dumbbell } from "@/components/motion/Dumbbell";
 
 function Beat({ i, n, text, p }: { i: number; n: number; text: string; p: MotionValue<number> }) {
   const a = i / n;
@@ -17,29 +17,25 @@ function Beat({ i, n, text, p }: { i: number; n: number; text: string; p: Motion
   );
   return (
     <span className="absolute inset-0 overflow-hidden">
-      <motion.span style={{ y }} className="block h-full whitespace-nowrap leading-[0.92]">
+      <motion.span style={{ y, willChange: "transform" }} className="block h-full whitespace-nowrap leading-[0.92]">
         {text}
       </motion.span>
     </span>
   );
 }
 
-/** 02 — Strength in motion: three scroll-linked beats over a slow-scaling frame. */
+/** 02 — Strength in motion: a dumbbell lifts, loads and turns through three scroll-linked beats. */
 export function Beats() {
   const ref = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
-  const scale = useTransform(scrollYProgress, [0, 1], [1.12, 1]);
   const bar = useTransform(scrollYProgress, [0, 1], [0, 1]);
   const idx = useTransform(scrollYProgress, (v) => `0${Math.min(beats.length, Math.floor(v * beats.length) + 1)}`);
 
   return (
-    <section ref={ref} id="motion" aria-label="Strength in motion" className="relative h-[240vh] bg-ink">
-      <div className="sticky top-0 flex h-[100svh] items-center overflow-hidden">
-        <motion.div style={{ scale }} className="absolute inset-0">
-          <LightShaft className="opacity-70" />
-          <DustField beam={{ x0: 0.3, x1: 0.62 }} intensity={0.8} className="absolute inset-0" />
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,rgb(11_12_13/0.9)_100%)]" />
-        </motion.div>
+    <section ref={ref} id="motion" aria-label="Strength in motion" className="relative h-[300vh] bg-ink">
+      <div className="sticky top-0 flex h-[100svh] flex-col items-center justify-center gap-[5svh] overflow-hidden pb-[6svh] pt-16">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_40%,rgb(42_47_51/0.75),transparent_62%)]" />
+        <Dumbbell progress={scrollYProgress} className="w-[min(84vw,86svh)]" />
 
         <ul className="sr-only">
           {beats.map((b) => (
@@ -49,7 +45,7 @@ export function Beats() {
 
         <p
           aria-hidden="true"
-          className="font-display relative h-[0.92em] w-full text-center text-[12.5vw] leading-[0.92] text-bone md:text-[10.5vw]"
+          className="font-display relative z-10 h-[0.92em] w-full text-center text-[12.5vw] leading-[0.92] text-bone md:text-[10.5vw]"
         >
           {beats.map((b, i) => (
             <Beat key={b} i={i} n={beats.length} text={b} p={scrollYProgress} />

@@ -43,7 +43,7 @@ export function Nav() {
         transition={{ duration: 1, ease: EASE, delay: reduced ? 0 : 2.7 }}
         className={`fixed inset-x-0 top-0 z-50 transition-[background-color,border-color] duration-500 ${
           scrolled && !open
-            ? "border-b border-bone/[0.07] bg-obsidian/85 backdrop-blur-md"
+            ? "border-b border-bone/[0.07] bg-obsidian/95 lg:bg-obsidian/85 lg:backdrop-blur-md"
             : "border-b border-transparent"
         }`}
       >

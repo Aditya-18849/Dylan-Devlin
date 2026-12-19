@@ -3,6 +3,7 @@
 import {
   motion,
   useAnimationFrame,
+  useInView,
   useMotionValue,
   useReducedMotion,
   useScroll,
@@ -11,6 +12,7 @@ import {
   useVelocity,
 } from "framer-motion";
 import { useRef } from "react";
+import { useLite } from "@/lib/useLite";
 
 const wrap = (min: number, max: number, v: number) => {
   const r = max - min;
@@ -25,8 +27,42 @@ function Star() {
   );
 }
 
-/** One row of type that drifts on its own and reacts to scroll speed and direction. */
-function Row({ words, speed, outline }: { words: string[]; speed: number; outline?: boolean }) {
+type RowProps = { words: string[]; speed: number; outline?: boolean };
+
+const ROW = "font-display flex w-max text-[clamp(4rem,11vw,10rem)] leading-[0.95]";
+
+function Run({ words, outline }: Omit<RowProps, "speed">) {
+  return (
+    <span className="flex shrink-0 items-center">
+      {[...words, ...words].map((w, i) => (
+        <span key={i} className="flex items-center">
+          <span className={outline ? "text-outline-lime" : "text-bone"}>{w}</span>
+          <Star />
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** Phones: a pure CSS drift the GPU runs without any per-frame JavaScript. */
+function LiteRow({ words, speed, outline, play }: RowProps & { play: boolean }) {
+  return (
+    <div
+      className={`marquee ${ROW}`}
+      style={{
+        animationDuration: "26s",
+        animationDirection: speed > 0 ? "reverse" : "normal",
+        animationPlayState: play ? "running" : "paused",
+      }}
+    >
+      <Run words={words} outline={outline} />
+      <Run words={words} outline={outline} />
+    </div>
+  );
+}
+
+/** Desktop: drifts on its own and reacts to scroll speed and direction. */
+function ReactiveRow({ words, speed, outline }: RowProps) {
   const reduced = useReducedMotion();
   const base = useMotionValue(0);
   const { scrollY } = useScroll();
@@ -47,23 +83,20 @@ function Row({ words, speed, outline }: { words: string[]; speed: number; outlin
     base.set(base.get() + move);
   });
 
-  const run = (
-    <span className="flex shrink-0 items-center">
-      {[...words, ...words].map((w, i) => (
-        <span key={i} className="flex items-center">
-          <span className={outline ? "text-outline-lime" : "text-bone"}>{w}</span>
-          <Star />
-        </span>
-      ))}
-    </span>
+  return (
+    <motion.div style={{ x, skewX: reduced ? 0 : skew }} className={ROW}>
+      <Run words={words} outline={outline} />
+      <Run words={words} outline={outline} />
+    </motion.div>
   );
+}
 
+function Row({ live, ...p }: RowProps & { live: boolean }) {
+  const lite = useLite();
   return (
     <div className="flex overflow-hidden whitespace-nowrap">
-      <motion.div style={{ x, skewX: reduced ? 0 : skew }} className="font-display flex text-[clamp(4rem,11vw,10rem)] leading-[0.95]">
-        {run}
-        {run}
-      </motion.div>
+      {/* the reactive row only mounts near the viewport, so its loop stops off-screen */}
+      {lite || !live ? <LiteRow {...p} play={live} /> : <ReactiveRow {...p} />}
     </div>
   );
 }
@@ -81,14 +114,16 @@ export function KineticBand({
   bottom?: string[];
   tilt?: number;
 }) {
+  const ref = useRef<HTMLElement>(null);
+  const live = useInView(ref, { margin: "100px" });
   return (
-    <section aria-hidden="true" className="relative overflow-hidden bg-obsidian py-16 md:py-24">
+    <section ref={ref} aria-hidden="true" className="relative overflow-hidden bg-obsidian py-16 md:py-24">
       <div
         className="-mx-[5vw] border-y border-bone/10 bg-ink py-4 md:py-6"
         style={{ transform: `rotate(${tilt}deg)` }}
       >
-        <Row words={top} speed={-2.2} />
-        <Row words={bottom} speed={2.2} outline />
+        <Row live={live} words={top} speed={-2.2} />
+        <Row live={live} words={bottom} speed={2.2} outline />
       </div>
     </section>
   );

@@ -29,7 +29,7 @@ function Corners() {
  * cinematic grade; without it, a clearly-labelled placeholder that still
  * describes the intended shot.
  */
-export function Frame({ src, alt = "", label, note, index, className = "", children, sizes = "50vw" }: Props) {
+export function Frame({ src, alt = "", label, note, index, className = "", children, sizes = "(min-width: 1024px) 50vw, 100vw" }: Props) {
   if (src) {
     return (
       <div className={`relative overflow-hidden bg-graphite ${className}`}>

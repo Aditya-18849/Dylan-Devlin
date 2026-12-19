@@ -1,8 +1,9 @@
 "use client";
 
-import { AnimatePresence, motion, useScroll, useTransform } from "framer-motion";
+import { AnimatePresence, motion, useInView, useScroll, useTransform } from "framer-motion";
 import { useId, useMemo, useRef, useState } from "react";
 import { enquiry, INSTAGRAM_URL, site } from "@/content/site";
+import { useLite } from "@/lib/useLite";
 import { EASE, FadeUp } from "@/components/ui/Reveal";
 import { Arrow } from "@/components/ui/CTA";
 
@@ -109,7 +110,7 @@ function Composer() {
             onChange={(e) => setNote(e.target.value)}
             rows={3}
             placeholder="e.g. I train three times a week but I've plateaued on my squat."
-            className="w-full resize-none border border-bone/20 bg-obsidian/60 p-4 text-sm text-bone placeholder:text-steel/40 focus:border-lime focus:outline-none"
+            className="w-full resize-none border border-bone/20 bg-obsidian/60 p-4 text-base lg:text-sm text-bone placeholder:text-steel/40 focus:border-lime focus:outline-none"
           />
           <p className="mt-1 text-right text-[0.7rem] text-steel/50">
             {note.length}/{MAX}
@@ -188,7 +189,7 @@ function Composer() {
           href={INSTAGRAM_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="eyebrow mt-6 self-start text-steel underline decoration-bone/20 underline-offset-[6px] transition-colors hover:text-bone"
+          className="eyebrow mt-3 self-start py-3 text-steel underline decoration-bone/20 underline-offset-[6px] transition-colors hover:text-bone"
         >
           Or just open Instagram<span className="sr-only"> (opens in a new tab)</span>
         </a>
@@ -199,7 +200,9 @@ function Composer() {
 
 /** 05 — The enquiry moment. */
 export function Enquiry() {
+  const lite = useLite();
   const ref = useRef<HTMLElement>(null);
+  const inView = useInView(ref);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "start start"] });
   const scale = useTransform(scrollYProgress, [0, 1], [0.86, 1]);
   const glowX = useTransform(scrollYProgress, [0, 1], ["-20%", "10%"]);
@@ -209,11 +212,11 @@ export function Enquiry() {
       {/* subtle background movement */}
       <motion.div
         aria-hidden="true"
-        style={{ x: glowX }}
-        className="pointer-events-none absolute left-1/4 top-0 h-[70vh] w-[70vw] rounded-full bg-lime/[0.07] blur-[120px]"
+        style={{ x: lite ? 0 : glowX }}
+        className="pointer-events-none absolute left-[5%] top-[-20vh] h-[110vh] w-[110vw] bg-[radial-gradient(closest-side,rgb(199_227_107/0.08),transparent)]"
       />
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[38%] overflow-hidden opacity-50">
-        <div className="marquee flex w-max whitespace-nowrap">
+        <div className="marquee flex w-max whitespace-nowrap" style={{ animationPlayState: inView ? "running" : "paused" }}>
           {Array.from({ length: 2 }).map((_, k) => (
             <span key={k} className="font-display text-outline pr-[0.3em] text-[22vw]">
               Built not given · Built not given ·
@@ -222,7 +225,7 @@ export function Enquiry() {
         </div>
       </div>
 
-      <motion.div style={{ scale }} className="relative mx-auto max-w-[1600px] origin-top">
+      <motion.div style={{ scale: lite ? 1 : scale }} className="relative mx-auto max-w-[1600px] origin-top">
         <p className="eyebrow mb-10 flex items-center gap-3 text-steel">
           <span className="h-px w-8 bg-lime" />
           {enquiry.eyebrow}

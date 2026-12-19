@@ -10,29 +10,29 @@ export function Footer() {
             <p className="eyebrow mt-3 text-steel">Strength · Physique · Performance</p>
           </div>
           <nav aria-label="Footer" className="md:col-span-3">
-            <ul className="space-y-3">
+            <ul className="md:space-y-3">
               {nav.map((n) => (
                 <li key={n.href}>
-                  <a href={n.href} className="text-sm text-steel transition-colors hover:text-bone">
+                  <a href={n.href} className="inline-block py-3 text-sm md:py-0 text-steel transition-colors hover:text-bone">
                     {n.label}
                   </a>
                 </li>
               ))}
             </ul>
           </nav>
-          <ul className="space-y-3 md:col-span-4">
+          <ul className="md:space-y-3 md:col-span-4">
             <li>
-              <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="text-sm text-bone transition-colors hover:text-lime">
+              <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="inline-block py-3 text-sm md:py-0 text-bone transition-colors hover:text-lime">
                 Instagram — {site.handle} ↗
               </a>
             </li>
             <li>
-              <a href={TRIBE_URL} target="_blank" rel="noopener noreferrer" className="text-sm text-steel transition-colors hover:text-bone">
+              <a href={TRIBE_URL} target="_blank" rel="noopener noreferrer" className="inline-block py-3 text-sm md:py-0 text-steel transition-colors hover:text-bone">
                 {site.tribe.name} — {site.tribe.handle} ↗
               </a>
             </li>
             <li>
-              <a href="#top" className="text-sm text-steel transition-colors hover:text-bone">
+              <a href="#top" className="inline-block py-3 text-sm md:py-0 text-steel transition-colors hover:text-bone">
                 Back to top ↑
               </a>
             </li>
@@ -42,7 +42,7 @@ export function Footer() {
           <p>
             Independent concept demo — not an official website of {site.name} or {site.tribe.name}, and not commissioned or approved by either.
           </p>
-          <p>Imagery and client stories are placeholders pending approved assets.</p>
+          <p>Photos are from Dylan&rsquo;s public Instagram. Remaining image slots are placeholders pending approved assets.</p>
         </div>
       </div>
     </footer>

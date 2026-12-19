@@ -6,6 +6,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useMedia } from "@/components/MediaProvider";
 import { hero, INSTAGRAM_URL } from "@/content/site";
+import { isLite } from "@/lib/useLite";
 import { CTA } from "@/components/ui/CTA";
 import { DustField, LightShaft } from "@/components/ui/DustField";
 
@@ -19,15 +20,26 @@ function Timecode() {
     const t0 = performance.now();
     let raf = 0;
     const p = (n: number) => n.toString().padStart(2, "0");
+    let last = -1;
     const tick = () => {
+      raf = requestAnimationFrame(tick);
       const s = (performance.now() - t0) / 1000;
       const f = Math.floor((s % 1) * 24);
+      if (f === last) return;
+      last = f;
       if (ref.current)
         ref.current.textContent = `${p(Math.floor(s / 3600))}:${p(Math.floor(s / 60) % 60)}:${p(Math.floor(s) % 60)}:${p(f)}`;
-      raf = requestAnimationFrame(tick);
     };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    // Only runs while on screen (it is display:none on phones, so never there).
+    const io = new IntersectionObserver(([e]) => {
+      cancelAnimationFrame(raf);
+      if (e.isIntersecting) raf = requestAnimationFrame(tick);
+    });
+    if (ref.current) io.observe(ref.current);
+    return () => {
+      io.disconnect();
+      cancelAnimationFrame(raf);
+    };
   }, []);
   return (
     <span ref={ref} className="tabular-nums">
@@ -63,6 +75,7 @@ export function Hero() {
     if (!el) return;
     gsap.registerPlugin(ScrollTrigger);
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const lite = isLite(); // no animated blur or scroll parallax on phones/tablets
 
     const ctx = gsap.context(() => {
       const q = gsap.utils.selector(el);
@@ -70,7 +83,7 @@ export function Hero() {
 
       if (reduced) {
         gsap.set(q("[data-intro]"), { autoAlpha: 0 });
-        gsap.set(q("[data-bar]"), { height: 0 });
+        gsap.set(q("[data-bar]"), { scaleY: 0 });
         setIntroDone(true);
         return;
       }
@@ -78,19 +91,24 @@ export function Hero() {
       gsap.set(q("[data-rise]"), { autoAlpha: 0, y: 26 });
       gsap.set(q("[data-footage]"), {
         autoAlpha: 0,
-        scale: 1.28,
-        filter: "blur(22px) brightness(0.35)",
+        scale: lite ? 1.12 : 1.28,
+        ...(lite ? {} : { filter: "blur(22px) brightness(0.35)" }),
       });
-      gsap.set(q("[data-char]"), { yPercent: 115, filter: "blur(10px)" });
+      gsap.set(q("[data-char]"), { yPercent: 115, ...(lite ? {} : { filter: "blur(10px)" }) });
       gsap.set(q("[data-name-outline]"), { autoAlpha: 0 });
-      gsap.set(q("[data-bar]"), { height: "50.5%" });
+      gsap.set(q("[data-bar]"), { scaleY: 0.505 });
       gsap.set(q("[data-flare]"), { scaleX: 0, autoAlpha: 0 });
 
       const t = gsap.timeline({
         defaults: { ease: "expo.out" },
-        onComplete: () => setIntroDone(true),
+        onComplete: () => {
+          // Drop finished filters so the browser stops compositing them.
+          gsap.set(q("[data-footage], [data-char]"), { clearProps: "filter,willChange" });
+          setIntroDone(true);
+        },
       });
       tl.current = t;
+      if (lite) t.timeScale(1.35);
 
       t.fromTo(q("[data-intro-label]"), { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: 0.8 }, 0.25)
         .fromTo(
@@ -105,7 +123,7 @@ export function Hero() {
           { backgroundPosition: "-60% 0", duration: 1.3, ease: "power2.inOut" },
           1.05,
         )
-        .to(q("[data-discipline]"), { letterSpacing: "0.07em", duration: 1.4, ease: "power2.inOut" }, 1.2)
+        .to(q("[data-discipline]"), { letterSpacing: lite ? "0.005em" : "0.07em", duration: 1.4, ease: "power2.inOut" }, 1.2)
         .to(q("[data-intro-label]"), { autoAlpha: 0, duration: 0.3 }, 1.95)
         .to(
           q("[data-discipline]"),
@@ -115,17 +133,17 @@ export function Hero() {
         .set(q("[data-intro]"), { autoAlpha: 0 })
         // the shutter opens to cinemascope while the footage pulls focus
         .to(q("[data-footage]"), { autoAlpha: 1, duration: 0.6, ease: "power1.out" }, 2.55)
-        .to(q("[data-bar]"), { height: "9%", duration: 1.4, ease: "expo.inOut" }, 2.55)
+        .to(q("[data-bar]"), { scaleY: 0.09, duration: 1.4, ease: "expo.inOut" }, 2.55)
         .to(
           q("[data-footage]"),
-          { scale: 1.04, filter: "blur(0px) brightness(1)", duration: 2.8, ease: "power3.out" },
+          { scale: lite ? 1 : 1.04, ...(lite ? {} : { filter: "blur(0px) brightness(1)" }), duration: 2.8, ease: "power3.out" },
           2.6,
         )
         .to(q("[data-flare]"), { scaleX: 1, autoAlpha: 1, duration: 0.5, ease: "power2.out" }, 2.9)
         .to(q("[data-flare]"), { autoAlpha: 0.35, duration: 1.6, ease: "power2.inOut" }, 3.4)
         .to(
           q("[data-char]"),
-          { yPercent: 0, filter: "blur(0px)", duration: 1.3, stagger: 0.045 },
+          { yPercent: 0, ...(lite ? {} : { filter: "blur(0px)" }), duration: 1.3, stagger: 0.045 },
           3.0,
         )
         .fromTo(
@@ -135,17 +153,18 @@ export function Hero() {
           3.5,
         )
         .to(q("[data-rise]"), { autoAlpha: 1, y: 0, duration: 1.1, stagger: 0.07 }, 3.3)
-        .to(q("[data-bar]"), { height: 0, duration: 1.4, ease: "expo.inOut" }, 3.9);
+        .to(q("[data-bar]"), { scaleY: 0, duration: 1.4, ease: "expo.inOut" }, 3.9);
 
       // Scroll-out: the scene closes — bars return, the frame pushes in and darkens.
       const out = { trigger: el, start: "top top", end: "bottom top", scrub: true };
+      if (lite) return;
       gsap.to(q("[data-parallax-name]"), { yPercent: -28, ease: "none", scrollTrigger: out });
       gsap.to(q("[data-parallax-bg]"), { yPercent: 14, scale: 1.1, ease: "none", scrollTrigger: out });
       gsap.fromTo(q("[data-scrim]"), { opacity: 0 }, { opacity: 0.75, ease: "none", scrollTrigger: out });
       gsap.fromTo(
         q("[data-bar-scroll]"),
-        { height: 0 },
-        { height: "9%", ease: "none", scrollTrigger: { ...out, start: "top+=10 top", end: "60% top" } },
+        { scaleY: 0 },
+        { scaleY: 0.09, ease: "none", scrollTrigger: { ...out, start: "top+=10 top", end: "60% top" } },
       );
 
       // Pointer parallax: the light and dust drift against the type (desktop only).
@@ -181,7 +200,7 @@ export function Hero() {
     >
       {/* ── Footage layer ── */}
       <div data-parallax-bg className="absolute inset-0 -z-10">
-        <div data-footage className="absolute inset-0 will-change-[transform,filter]">
+        <div data-footage className="absolute inset-0">
           <div data-pointer className="absolute -inset-10">
             {useVideo ? (
               <video
@@ -211,12 +230,12 @@ export function Hero() {
             ) : (
               <LightShaft className="flicker" />
             )}
-            <DustField className="absolute inset-0 mix-blend-screen" intensity={photo || useVideo ? 0.55 : 1} />
+            <DustField className="absolute inset-0 lg:mix-blend-screen" intensity={photo || useVideo ? 0.55 : 1} />
           </div>
 
           {/* grade: lime-cool split tone, vignette, legibility falloff */}
           {(photo || useVideo) && (
-            <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(199_227_107/0.05),transparent_40%,rgb(17_19_21/0.2))] mix-blend-overlay" />
+            <div className="absolute inset-0 hidden lg:block bg-[linear-gradient(180deg,rgb(199_227_107/0.05),transparent_40%,rgb(17_19_21/0.2))] mix-blend-overlay" />
           )}
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_60%_40%,transparent_30%,rgb(11_12_13/0.88)_100%)]" />
           <div className="absolute inset-y-0 left-0 w-2/3 bg-gradient-to-r from-ink/70 to-transparent" />
@@ -240,13 +259,13 @@ export function Hero() {
       </div>
 
       {/* ── Cinemascope shutter ── */}
-      <div data-bar aria-hidden="true" className="absolute inset-x-0 top-0 z-40 h-0 bg-black" />
-      <div data-bar aria-hidden="true" className="absolute inset-x-0 bottom-0 z-40 h-0 bg-black" />
-      <div data-bar-scroll aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-30 h-0 bg-black" />
-      <div data-bar-scroll aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-30 h-0 bg-black" />
+      <div data-bar aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-40 h-full origin-top bg-black" style={{ transform: "scaleY(0)" }} />
+      <div data-bar aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-40 h-full origin-bottom bg-black" style={{ transform: "scaleY(0)" }} />
+      <div data-bar-scroll aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-30 h-full origin-top bg-black" style={{ transform: "scaleY(0)" }} />
+      <div data-bar-scroll aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-30 h-full origin-bottom bg-black" style={{ transform: "scaleY(0)" }} />
 
       {/* ── Intro: DISCIPLINE ── */}
-      <div data-intro aria-hidden="true" className="pointer-events-none absolute inset-0 z-50 grid place-items-center">
+      <div data-intro aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-50 grid h-[100svh] place-items-center">
         <div className="text-center">
           <p data-intro-label className="eyebrow invisible mb-6 text-steel">
             {hero.label}
@@ -276,7 +295,7 @@ export function Hero() {
         <button
           type="button"
           onClick={skip}
-          className="eyebrow absolute bottom-6 right-5 z-[55] text-steel/60 transition-colors hover:text-bone md:right-10"
+          className="eyebrow absolute right-2 top-[calc(100svh-4rem)] z-[55] p-3 text-steel/60 transition-colors hover:text-bone md:right-7"
         >
           Skip intro
         </button>
@@ -346,7 +365,7 @@ export function Hero() {
               {NAME.map((w) => (
                 <span key={w} className="flex overflow-hidden">
                   {w.split("").map((c, i) => (
-                    <span key={i} data-char className="inline-block will-change-transform">
+                    <span key={i} data-char className="inline-block">
                       {c}
                     </span>
                   ))}
